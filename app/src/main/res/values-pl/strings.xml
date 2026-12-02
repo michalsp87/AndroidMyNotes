@@ -15,4 +15,10 @@
     <string name="notes_load_error">Nie udało się wczytać notatek.</string>
     <string name="notes_save_error">Nie udało się zapisać notatki.</string>
     <string name="notes_delete_error">Nie udało się usunąć notatki.</string>
+    <string name="notes_export">Eksport</string>
+    <string name="notes_import">Import</string>
+    <string name="notes_exported">Wyeksportowano notatki: %1$d</string>
+    <string name="notes_imported">Zaimportowano notatki: %1$d</string>
+    <string name="notes_export_error">Nie udało się wyeksportować notatek.</string>
+    <string name="notes_import_error">Nie udało się zaimportować notatek. Czy to plik eksportu My Notes?</string>
 </resources>
