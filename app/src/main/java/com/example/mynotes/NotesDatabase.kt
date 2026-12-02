@@ -66,6 +66,31 @@ internal class NotesDatabase(context: Context, name: String = "notes.db") :
     fun delete(id: Long) {
         writableDatabase.delete("notes", "id = ?", arrayOf(id.toString()))
     }
+
+    /** Inserts imported notes, skipping ones whose title and body already exist. Returns the number added. */
+    fun import(imported: List<Note>): Int {
+        val db = writableDatabase
+        val existing = notes().map { it.title to it.body }.toMutableSet()
+        var added = 0
+        db.beginTransaction()
+        try {
+            for (note in imported) {
+                if (note.title.isBlank() && note.body.isBlank()) continue
+                if (!existing.add(note.title to note.body)) continue
+                val values = ContentValues().apply {
+                    put("title", note.title)
+                    put("body", note.body)
+                    put("updated_at", note.updatedAt)
+                }
+                db.insertOrThrow("notes", null, values)
+                added++
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return added
+    }
     companion object {
         private var instance: NotesDatabase? = null
 

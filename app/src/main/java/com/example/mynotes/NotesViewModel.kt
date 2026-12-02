@@ -2,6 +2,7 @@ package com.example.mynotes
 
 import android.app.Application
 import android.database.sqlite.SQLiteException
+import android.net.Uri
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
@@ -12,6 +13,8 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONException
+import java.io.IOException
 
 internal data class NoteDraft(val id: Long?, val title: String, val body: String)
 
@@ -29,6 +32,8 @@ internal class NotesViewModel(application: Application) : AndroidViewModel(appli
     var confirmDelete by mutableStateOf(false)
         private set
     var error by mutableStateOf<Int?>(null)
+        private set
+    var info by mutableStateOf<String?>(null)
         private set
 
     init {
@@ -83,6 +88,32 @@ internal class NotesViewModel(application: Application) : AndroidViewModel(appli
         }
     }
 
+    fun exportTo(uri: Uri) = perform(R.string.notes_export_error) {
+        val count = withContext(Dispatchers.IO) {
+            val all = database.notes()
+            val stream = getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
+                ?: throw IOException("Cannot open $uri")
+            stream.bufferedWriter().use { it.write(NotesBackup.toJson(all)) }
+            all.size
+        }
+        info = getApplication<Application>().getString(R.string.notes_exported, count)
+    }
+
+    fun importFrom(uri: Uri) = perform(R.string.notes_import_error) {
+        val added = withContext(Dispatchers.IO) {
+            val stream = getApplication<Application>().contentResolver.openInputStream(uri)
+                ?: throw IOException("Cannot open $uri")
+            val json = stream.bufferedReader().use { it.readText() }
+            database.import(NotesBackup.fromJson(json))
+        }
+        notes = withContext(Dispatchers.IO) { database.notes() }
+        info = getApplication<Application>().getString(R.string.notes_imported, added)
+    }
+
+    fun dismissInfo() {
+        info = null
+    }
+
     private fun perform(@StringRes message: Int, action: suspend () -> Unit) {
         if (busy) return
         busy = true
@@ -91,6 +122,15 @@ internal class NotesViewModel(application: Application) : AndroidViewModel(appli
                 action()
             } catch (exception: SQLiteException) {
                 Log.e("MyNotes", "Notes database operation failed", exception)
+                error = message
+            } catch (exception: IOException) {
+                Log.e("MyNotes", "Notes file operation failed", exception)
+                error = message
+            } catch (exception: JSONException) {
+                Log.e("MyNotes", "Invalid notes file", exception)
+                error = message
+            } catch (exception: SecurityException) {
+                Log.e("MyNotes", "No access to notes file", exception)
                 error = message
             } finally {
                 busy = false

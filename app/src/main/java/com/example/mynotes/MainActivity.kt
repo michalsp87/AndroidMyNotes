@@ -3,8 +3,10 @@ package com.example.mynotes
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +74,21 @@ private fun NotesScreen(model: NotesViewModel) {
         }
     }
 
+    val infoMessage = model.info
+    LaunchedEffect(infoMessage) {
+        if (infoMessage != null) {
+            snackbar.showSnackbar(infoMessage)
+            model.dismissInfo()
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri -> uri?.let(model::exportTo) }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(model::importFrom) }
+
     BackHandler(enabled = draft != null) {
         if (!model.busy) model.closeEditor()
     }
@@ -79,13 +96,27 @@ private fun NotesScreen(model: NotesViewModel) {
     Scaffold(
         modifier = Modifier.fillMaxSize().imePadding(),
         topBar = {
-            TopAppBar(title = {
-                Text(stringResource(when {
-                    draft == null -> R.string.app_name
-                    draft.id == null -> R.string.note_new
-                    else -> R.string.note_edit
-                }))
-            })
+            TopAppBar(
+                title = {
+                    Text(stringResource(when {
+                        draft == null -> R.string.app_name
+                        draft.id == null -> R.string.note_new
+                        else -> R.string.note_edit
+                    }))
+                },
+                actions = {
+                    if (draft == null && model.loaded) {
+                        TextButton(
+                            onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                            enabled = !model.busy,
+                        ) { Text(stringResource(R.string.notes_import)) }
+                        TextButton(
+                            onClick = { exportLauncher.launch("mynotes-export.json") },
+                            enabled = !model.busy,
+                        ) { Text(stringResource(R.string.notes_export)) }
+                    }
+                },
+            )
         },
         floatingActionButton = {
             if (draft == null && model.loaded && !model.busy) {

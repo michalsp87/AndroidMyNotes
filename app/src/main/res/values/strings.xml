@@ -15,4 +15,10 @@
     <string name="notes_load_error">Could not load notes.</string>
     <string name="notes_save_error">Could not save the note.</string>
     <string name="notes_delete_error">Could not delete the note.</string>
+    <string name="notes_export">Export</string>
+    <string name="notes_import">Import</string>
+    <string name="notes_exported">Exported notes: %1$d</string>
+    <string name="notes_imported">Imported notes: %1$d</string>
+    <string name="notes_export_error">Could not export notes.</string>
+    <string name="notes_import_error">Could not import notes. Is this a My Notes export file?</string>
 </resources>
